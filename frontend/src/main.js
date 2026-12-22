@@ -1,6 +1,8 @@
 import "./style.css";
+import { demoApi } from "./demo.js";
 
 const API = "http://localhost:8000";
+let demo = false;
 
 const app = document.getElementById("app");
 
@@ -23,15 +25,27 @@ function esc(value) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(API + path, {
-    headers: { "Content-Type": "application/json" },
-    ...options
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.detail || "Ошибка запроса");
+  if (!demo) {
+    try {
+      const response = await fetch(API + path, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.detail || "Ошибка запроса");
+      }
+      return data;
+    } catch (error) {
+      const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      if (error instanceof TypeError && !local) {
+        demo = true;
+      } else {
+        throw error;
+      }
+    }
   }
-  return data;
+  return demoApi(path, options);
 }
 
 function formatDate(value) {
@@ -202,7 +216,7 @@ function renderApp() {
       const note = state.notes.find((item) => item.id === id);
       state.editor = {
         ...JSON.parse(JSON.stringify(note)),
-        publicUrl: note.is_public ? location.origin + "#public/" + note.id : ""
+        publicUrl: note.is_public ? location.href.split("#")[0] + "#public/" + note.id : ""
       };
       state.error = "";
       render();
